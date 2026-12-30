@@ -51,13 +51,14 @@ button{color:white;background:#111;border:none;border-radius:32px;padding:14px 2
   if(!response.ok)throw Error();
   const total=Number(response.headers.get('Content-Length'));
   if(response.body&&total){
-   const reader=response.body.getReader(),out=new Uint8Array(total);let pos=0;
+   const reader=response.body.getReader(),chunks=[];let pos=0;
    $('progress').max=total;
    while(true){
     const {value,done}=await reader.read();if(done)break;
-    out.set(value,pos);pos+=value.length;$('progress').value=pos
+    chunks.push(value);pos+=value.length;$('progress').value=Math.min(total,pos)
    }
-   if(pos!==total)throw Error();bytes=out
+   // The CDN can compress the response. Content-Length is only a progress hint.
+   bytes=new Uint8Array(await new Blob(chunks).arrayBuffer())
   }else bytes=new Uint8Array(await response.arrayBuffer());
  }catch{fail('Альбом не загрузился','Проверь соединение и попробуй снова.',true);return}
  let text;
